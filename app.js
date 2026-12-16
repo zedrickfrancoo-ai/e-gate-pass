@@ -4554,8 +4554,8 @@ window.render = function () {
 if (typeof U !== 'undefined' && U) polish20();
 
 /* ===== receipt confirmation by email, and release / return photos ===== */
-// Fill these from emailjs.com to send automatically. Left empty, the app opens a ready-made draft.
-const EMAILJS = { serviceId: '', templateId: '', publicKey: '' };
+// EmailJS settings for automatic sending. If publicKey is empty, the app opens a draft instead.
+const EMAILJS = { serviceId: 'service_x8vnx8a', templateId: 'template_9drldhh', publicKey: 'cNDTKPOSDnlCMOsU5' };
 const MAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const passById = (id) => D.passes.find((x) => x.id === id);
 function logPass(p, action, who) {
@@ -4598,8 +4598,17 @@ async function sendConfirm(p, kind) {
       toast('The email was not sent. Try again from the pass page.');
     }
   } else {
-    logPass(p, 'Confirmation email drafted for ' + p.rce);
-    location.href = `mailto:${encodeURIComponent(p.rce)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+    logPass(p, 'Confirmation email prepared for ' + p.rce);
+    const q = encodeURIComponent;
+    const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(p.rce)}&su=${q(subject)}&body=${q(message)}`;
+    const mail = `mailto:${q(p.rce)}?subject=${q(subject)}&body=${q(message)}`;
+    dialog(
+      `<h2>Email not sent yet</h2><p class="note">Open the draft, then press Send.</p>
+      <div class="row"><a class="btn" href="${esc(gmail)}" target="_blank" rel="noopener">Open in Gmail</a>
+      <a class="btn o" href="${esc(mail)}">Open email app</a>
+      <button class="btn o" data-vclose="1">Close</button></div>
+      <label>Or copy the message<textarea rows="6" readonly>${esc(message)}</textarea></label>`,
+    );
   }
   render();
 }
