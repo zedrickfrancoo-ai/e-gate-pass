@@ -4552,3 +4552,188 @@ window.render = function () {
   polish20();
 };
 if (typeof U !== 'undefined' && U) polish20();
+
+/* ===== receipt confirmation by email, and release / return photos ===== */
+// Fill these from emailjs.com to send automatically. Left empty, the app opens a ready-made draft.
+const EMAILJS = { serviceId: '', templateId: '', publicKey: '' };
+const MAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const passById = (id) => D.passes.find((x) => x.id === id);
+function logPass(p, action, who) {
+  p.log.push({ t: now(), ts: Date.now(), w: who || U.name + ' (' + U.title + ')', a: action, n: '' });
+  seal(p);
+  commit();
+}
+function dialog(html) {
+  modalMsg('');
+  $('#modal').innerHTML = '<div class="mb">' + html + '</div>';
+}
+
+/* --- email --- */
+async function sendConfirm(p, kind) {
+  if (!MAIL_OK.test(p.rce || '')) return toast('Enter the receiver’s email first.');
+  p.tk = p.tk || newSalt();
+  const link = location.href.split('#')[0] + '#rc=' + p.id + '.' + kind + '.' + encodeURIComponent(p.tk);
+  const subject = (kind === 'o' ? 'Please confirm receipt: ' : 'Please confirm return: ') + p.id;
+  const items = p.items.map((i) => (i.q + ' ' + i.u + ' ' + i.d).trim()).join('; ');
+  const message = `Good day ${p.rc || ''},\n\nGate pass ${p.id}\nItems: ${items}\n\nOpen this link to confirm:\n${link}`;
+  if (EMAILJS.publicKey) {
+    try {
+      const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: EMAILJS.serviceId,
+          template_id: EMAILJS.templateId,
+          user_id: EMAILJS.publicKey,
+          template_params: { to_email: p.rce, subject, message },
+        }),
+      });
+      if (!r.ok) throw new Error(await r.text());
+      logPass(p, 'Confirmation email sent to ' + p.rce);
+      toast('Email sent.');
+    } catch (e) {
+      console.error(e);
+      seal(p);
+      commit();
+      toast('The email was not sent. Try again from the pass page.');
+    }
+  } else {
+    logPass(p, 'Confirmation email drafted for ' + p.rce);
+    location.href = `mailto:${encodeURIComponent(p.rce)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  }
+  render();
+}
+
+/* --- page the receiver sees from the link --- */
+function openConfirm() {
+  const m = location.hash.match(/^#rc=([^.]+)\.([or])\.(.+)$/);
+  if (!m) return;
+  if (DB.db && !DB.ready) return void setTimeout(openConfirm, 600);
+  const p = passById(m[1]);
+  if (!p || p.tk !== decodeURIComponent(m[3])) return modalMsg('This confirmation link is not valid.');
+  const key = m[2] === 'o' ? 'rcv' : 'rcvRet';
+  if (p.status === 'Voided') return modalMsg('This gate pass was voided.');
+  if (p[key]) return modalMsg('Already confirmed by ' + p[key].by + ' on ' + p[key].at + '.');
+  dialog(
+    `<h2>${m[2] === 'o' ? 'Confirm receipt' : 'Confirm return'}: ${esc(p.id)}</h2><ul>${p.items
+      .map((i) => '<li>' + esc(i.q + ' ' + i.u + ' ' + i.d) + '</li>')
+      .join('')}</ul><label>Your full name<input id="cf_by" value="${esc(p.rc || '')}"></label>
+    <label>Remarks (missing or damaged items)<textarea id="cf_n" rows="2"></textarea></label>
+    <div class="row"><button class="btn" data-x="confirm" data-id="${esc(p.id)}" data-k="${key}">I confirm</button></div>`,
+  );
+}
+
+/* --- photos at release and return --- */
+let shots = [];
+async function shrink(file) {
+  let d = await phComp(file);
+  for (let size = 700; d.length > 120000 && size > 200; size -= 150) {
+    const img = new Image();
+    img.src = d;
+    await img.decode();
+    const c = document.createElement('canvas');
+    const k = size / Math.max(img.width, img.height);
+    c.width = img.width * k;
+    c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    d = c.toDataURL('image/jpeg', 0.55);
+  }
+  return d;
+}
+const thumbs = (a) =>
+  (a || []).map((d) => `<img src="${esc(d)}" alt="Item photo" style="max-width:46%;margin:4px;border-radius:6px">`).join('');
+const actNow = window.act;
+window.act = function (a) {
+  const p = passById(S.view);
+  if ((a !== 'release' && a !== 'return') || !p || !U || !allowed(a, p)) return actNow(a);
+  shots = [];
+  const id = p.id;
+  // wait, so the scan pop-up can close first
+  setTimeout(() =>
+    dialog(
+      `<h2>${a === 'release' ? 'Release' : 'Return'} photos: ${esc(id)}</h2><p class="note">Take up to 2 photos of the materials.</p>
+      <input type="file" id="shot" accept="image/*" capture="environment"><div id="shots"></div>
+      ${a === 'release' ? `<label>Receiver email<input id="rl_em" type="email" value="${esc(p.rce || '')}"></label>` : ''}
+      <div class="row"><button class="btn" data-x="${a}" data-id="${esc(id)}">Save and ${a === 'release' ? 'release' : 'mark returned'}</button>
+      <button class="btn o" data-vclose="1">Cancel</button></div>`,
+    ),
+  );
+};
+
+/* --- receiver email on the form, and the panel on each pass --- */
+const renderNow = window.render;
+window.render = function () {
+  renderNow();
+  const after = $('#f_rcc');
+  if (after && !$('#f_rce'))
+    after.closest('label').insertAdjacentHTML('afterend', '<label>Receiver email<input id="f_rce" type="email"></label>');
+};
+const submitNow = window.submit;
+window.submit = function () {
+  const email = (($('#f_rce') || {}).value || '').trim(),
+    top = D.passes[0];
+  if (email && !MAIL_OK.test(email)) return toast('Check the receiver’s email.');
+  submitNow();
+  const p = D.passes[0];
+  if (email && p && p !== top) {
+    p.rce = email;
+    seal(p);
+    commit();
+  }
+};
+const detailNow = window.detail;
+window.detail = function (p) {
+  const html = detailNow(p);
+  if (!p || (p.status !== 'Released' && p.status !== 'Closed')) return html;
+  const kind = p.status === 'Closed' && p.rt === 'For return' ? 'r' : 'o';
+  const line = (label, c) =>
+    `<p><b>${label}:</b> ${c ? esc(c.by + ', ' + c.at + (c.n ? ' – ' + c.n : '')) : 'not yet confirmed'}</p>`;
+  const canSend = U && (U.role === 'Security' || U.role === 'Admin' || p.byId === U.email);
+  return (
+    html +
+    `<div class="card np"><h2>Handover record</h2>${line('Receipt', p.rcv)}${p.rt === 'For return' ? line('Return', p.rcvRet) : ''}
+    ${p.phOut ? '<h3>Release photos</h3>' + thumbs(p.phOut) : ''}${p.phIn ? '<h3>Return photos</h3>' + thumbs(p.phIn) : ''}
+    ${canSend ? `<label>Receiver email<input id="rs_em" type="email" value="${esc(p.rce || '')}"></label><div class="row"><button class="btn" data-x="send" data-id="${esc(p.id)}" data-k="${kind}">Email confirmation link</button></div>` : ''}</div>`
+  );
+};
+
+document.addEventListener('change', async (e) => {
+  if (e.target.id !== 'shot' || !e.target.files[0]) return;
+  if (shots.length >= 2) return toast('You can add up to 2 photos.');
+  const d = await shrink(e.target.files[0]);
+  e.target.value = '';
+  if (!d) return toast('That photo could not be read.');
+  shots.push(d);
+  $('#shots').innerHTML = thumbs(shots);
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-x]');
+  if (!b) return;
+  const { x, id, k } = b.dataset,
+    p = passById(id);
+  if (!p) return;
+  if (x === 'send') {
+    p.rce = $('#rs_em').value.trim();
+    return sendConfirm(p, k);
+  }
+  if (x === 'confirm') {
+    const by = $('#cf_by').value.trim();
+    if (!by) return toast('Enter your name.');
+    if (p[k]) return closeModal();
+    p[k] = { by, at: now(), n: $('#cf_n').value.trim() };
+    logPass(p, k === 'rcv' ? 'Receipt confirmed' : 'Return confirmed', by + ' (receiver)');
+    return modalMsg('Thank you. Your confirmation was recorded.');
+  }
+  if (!shots.length && !(D.cfg && D.cfg.ph === false)) return toast('Take at least one photo.');
+  const email = (($('#rl_em') || {}).value || '').trim();
+  if (email && !MAIL_OK.test(email)) return toast('Check the receiver’s email.');
+  closeModal();
+  if (!allowed(x, p)) return toast('This pass has already changed. Check its status.');
+  if (email) p.rce = email;
+  if (shots.length) p[x === 'release' ? 'phOut' : 'phIn'] = shots;
+  S.view = id;
+  actNow(x);
+  if (p.rce) sendConfirm(p, x === 'release' ? 'o' : 'r');
+});
+window.addEventListener('hashchange', openConfirm);
+setTimeout(openConfirm, 1500);
