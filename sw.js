@@ -1,5 +1,5 @@
 /* Lets the app install and open even with a weak connection. Live data still comes from Firebase. */
-const C='egate-shell-v7',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='egate-shell-v9',FILES=['./','index.html','styles.css','app.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
