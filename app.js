@@ -4554,8 +4554,9 @@ window.render = function () {
 if (typeof U !== 'undefined' && U) polish20();
 
 /* ===== receipt confirmation by email, and release / return photos ===== */
-// EmailJS settings for automatic sending. If publicKey is empty, the app opens a draft instead.
-const EMAILJS = { serviceId: 'service_x8vnx8a', templateId: 'template_9drldhh', publicKey: 'cNDTKPOSDnlCMOsU5' };
+// Google Apps Script web app that sends the email. If empty, the app opens a draft instead.
+const MAILER_URL =
+  'https://script.google.com/macros/s/AKfycbx-70lCXXCwVca9nx8lRzCdQa2O7zGh1Hym4TWwvd0bWmZsumbyFfrVcQoan7FT7Eys/exec';
 const MAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const passById = (id) => D.passes.find((x) => x.id === id);
 function logPass(p, action, who) {
@@ -4576,19 +4577,15 @@ async function sendConfirm(p, kind) {
   const subject = (kind === 'o' ? 'Please confirm receipt: ' : 'Please confirm return: ') + p.id;
   const items = p.items.map((i) => (i.q + ' ' + i.u + ' ' + i.d).trim()).join('; ');
   const message = `Good day ${p.rc || ''},\n\nGate pass ${p.id}\nItems: ${items}\n\nOpen this link to confirm:\n${link}`;
-  if (EMAILJS.publicKey) {
+  if (MAILER_URL) {
     try {
-      const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      // a plain text body keeps this a simple request, which Apps Script accepts
+      const r = await fetch(MAILER_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          service_id: EMAILJS.serviceId,
-          template_id: EMAILJS.templateId,
-          user_id: EMAILJS.publicKey,
-          template_params: { to_email: p.rce, subject, message },
-        }),
+        body: JSON.stringify({ to: p.rce, subject, message }),
       });
-      if (!r.ok) throw new Error(await r.text());
+      const reply = (await r.text()).trim();
+      if (reply !== 'OK') throw new Error(reply.slice(0, 200) || 'No reply from the script');
       logPass(p, 'Confirmation email sent to ' + p.rce);
       toast('Email sent.');
     } catch (e) {
