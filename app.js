@@ -380,7 +380,7 @@ function detail(p) {
   return `<div class="np row" style="margin:0 0 12px"><button class="btn o" data-a="back">← Back</button><button class="btn" data-a="pdf">Download PDF</button><button class="btn o" data-a="print">Print</button>${p.byId === U.email ? '<button class="btn o" data-a="dup">Copy to new pass</button>' : ''}${p.byId === U.email && p.status === 'Pending' ? '<button class="btn bad" data-a="cancel">Cancel request</button>' : ''}</div>
  <div class="card pa"><div class="top"><div><div class="note">Electronic Gate Pass · Despatched at Tanauan Factory</div><div class="note" style="margin-top:6px">E-Pass No.</div><div class="no">${p.id}</div><div style="margin-top:6px">${chip(p)}</div></div><div><div id="qr"></div><div class="note" style="text-align:center;font-size:11px;margin-top:4px">Scan at the gate</div></div></div>
  ${steps(p)}
- <div class="kv" style="margin-top:14px"><div><b>Date filed</b>${esc(p.at)}</div><div><b>Requested by</b>${esc(p.by)}</div><div><b>Department</b>${esc(p.dept) || '–'}</div><div><b>Despatched to</b>${esc(p.to)}</div><div><b>Destination no.</b>${esc(p.no) || '–'}</div><div><b>Trucker</b>${esc(p.tr) || '–'}</div><div><b>Plate no.</b>${esc(p.pl) || '–'}</div><div><b>Order ref.</b>${esc(p.on) || '–'} ${esc(p.od)}</div><div><b>Assigned approver</b>${esc(p.apn || 'Any available approver')}</div><div><b>Item status</b>${p.rt}${p.rt === 'For return' ? ' · back by ' + esc(p.rd) : ''}</div></div>
+ <div class="kv" style="margin-top:14px"><div><b>Date filed</b>${esc(p.at)}</div><div><b>Prepared by</b>${esc(p.by)}</div><div><b>Department</b>${esc(p.dept) || '–'}</div><div><b>Despatched to</b>${esc(p.to)}</div><div><b>Destination no.</b>${esc(p.no) || '–'}</div><div><b>Trucker</b>${esc(p.tr) || '–'}</div><div><b>Plate no.</b>${esc(p.pl) || '–'}</div><div><b>Order ref.</b>${esc(p.on) || '–'} ${esc(p.od)}</div><div><b>Assigned approver</b>${esc(p.apn || 'Any available approver')}</div><div><b>Item status</b>${p.rt}${p.rt === 'For return' ? ' · back by ' + esc(p.rd) : ''}</div></div>
  <h3>References</h3><div class="kv">${Object.entries(p.refs)
    .map(([k, v]) => `<div><b>${k}</b>${esc(v) || '–'}</div>`)
    .join('')}</div>
@@ -388,7 +388,7 @@ function detail(p) {
  <div class="kv" style="margin-top:10px"><div><b>Gross (kg)</b>${esc(p.gr) || '–'}</div><div><b>Tare (kg)</b>${esc(p.ta) || '–'}</div><div><b>Net (kg)</b>${net(p)}</div></div>
  <h3>Remarks</h3><div>${esc(p.rm) || '–'}</div>
  <h3>Approval trail</h3><ul class="log">${p.log.map((l) => `<li>${esc(l.t)} · ${esc(l.w)} · ${esc(l.a)}${l.n ? ' – ' + esc(l.n) : ''}</li>`).join('')}</ul>
- <div class="sig"><div><b class="sn">${p.approver ? esc(p.approver) : '&nbsp;'}</b><span class="sl">Approved by (Head / OIC)</span></div><div><b class="sn">${p.rc ? esc(p.rc) : '&nbsp;'}</b><span class="sl">Received above articles in good order and condition – Name, signature, date</span></div></div>
+ <div class="sig"><div><b class="sn">${sigApprover(p)}</b><span class="sl">Approved by (Head / OIC)</span></div><div><b class="sn">${sigReceiver(p)}</b><span class="sl">Received above articles in good order and condition – Name, signature, date</span></div></div>
  ${U.role === 'Admin' ? `<p class="note np" style="margin-top:12px">Record check: ${okSum(p) ? '<b style="color:var(--ok)">intact</b>' : '<b style="color:var(--bad)">does not match its checksum</b>'}</p>` : ''}</div>
  ${act ? `<div class="card np">${act}</div>` : ''}${reassignCard(p)}`;
 }
@@ -1703,7 +1703,7 @@ const prow = (p, g) =>
   lbl(p) +
   '</button><div class="itm"><b>Items:</b> ' +
   (esc(itx(p, 5)) || '–') +
-  '</div><div class="itm"><b>Requested by:</b> ' +
+  '</div><div class="itm"><b>Prepared by:</b> ' +
   esc(p.by) +
   ' · <b>Approved by:</b> ' +
   (esc(p.approver || lgw(p, /approv/i)) || '–') +
@@ -1850,7 +1850,7 @@ window.detail = function (p) {
       ['Filed', esc(p.day)],
     ],
     Approver: [
-      ['Requested by', esc(p.by) + ' · ' + esc(p.dept)],
+      ['Prepared by', esc(p.by) + ' · ' + esc(p.dept)],
       ['Despatched to', esc(p.to)],
       ['Total value', tot ? '₱' + tot.toLocaleString() + (p.hv ? ' · High value' : '') : '–'],
       ['Item status', ret],
@@ -1905,7 +1905,7 @@ window.detail = function (p) {
     kv(
       [
         ['Date filed', esc(p.at)],
-        ['Requested by', esc(p.by)],
+        ['Prepared by', esc(p.by)],
         ['Department', esc(p.dept)],
         ['Destination no.', esc(p.no)],
         ['Trucker / plate', esc((p.tr + ' ' + p.pl).trim())],
@@ -1932,9 +1932,9 @@ window.detail = function (p) {
       )
       .join('') +
     '</ul><div class="sig"><div><b class="sn">' +
-    (p.approver ? esc(p.approver) : '&nbsp;') +
+    sigApprover(p) +
     '</b><span class="sl">Approved by (Head / OIC)</span></div><div><b class="sn">' +
-    (p.rc ? esc(p.rc) : '&nbsp;') +
+    sigReceiver(p) +
     '</b><span class="sl">Received above articles in good order and condition – Name, signature, date</span></div></div></details></div>' +
     (act ? '<div class="card np">' + act + '</div>' : '') +
     reassignCard(p)
@@ -2499,21 +2499,24 @@ window.form = function () {
     )
     .replace(
       '<label>Trucker<input id="f_tr"></label>',
-      '<label>Receiver name *<input id="f_rc" placeholder="Person who will receive the items"></label><label>Receiver contact / company<input id="f_rcc" placeholder="Phone or company"></label><label>Trucker<input id="f_tr"></label>',
+      '<label>Receiver name *<input id="f_rc" placeholder="Person who will receive the items"></label><label>Receiver contact / company<input id="f_rcc" placeholder="Phone or company"></label><label>Receiver email *<input id="f_rce" type="email" placeholder="Where the receipt confirmation is sent"></label><label>Trucker<input id="f_tr"></label>',
     );
 };
 const _sub = window.submit;
 window.submit = function () {
   const v = (i) => (($('#' + i) || {}).value || '').trim(),
     rc = v('f_rc'),
-    rcc = v('f_rcc');
+    rcc = v('f_rcc'),
+    rce = v('f_rce');
   if (!rc) return toast('Enter who will receive the items.');
+  if (!MAIL_OK.test(rce)) return toast('Enter the receiver’s email. The confirmation is sent there when the items are released.');
   const n = D.passes.length;
   _sub();
   if (D.passes.length > n) {
     const p = D.passes[0];
     p.rc = rc;
     p.rcc = rcc;
+      p.rce = rce;
     p.log[0].n = ((p.log[0].n || '') + ' Receiver: ' + rc).trim();
     seal(p);
     commit();
@@ -2527,6 +2530,7 @@ window.dup = function () {
   if (p && $('#f_rc')) {
     $('#f_rc').value = p.rc || '';
     $('#f_rcc').value = p.rcc || '';
+    $('#f_rce').value = p.rce || '';
   }
 };
 const rcLine = (p) => esc(p.rc) + (p.rcc ? ' · ' + esc(p.rcc) : '');
@@ -2558,7 +2562,7 @@ window.detail = function (p) {
     .replace(
       /(Received above articles[^<]*)<\/div>/,
       (m, a) =>
-        a + (p.rc ? '<br><b style="color:var(--ink)">' + esc(p.rc) + '</b>' : '') + '</div>',
+        a + (p.rcv ? '<br><b style="color:var(--ink)">' + esc(p.rcv.by) + '</b> <small>' + esc(p.rcv.at) + '</small>' : '') + '</div>',
     );
 };
 const _sv = window.showV;
@@ -3037,7 +3041,7 @@ async function passHtml(p) {
     '</div>' +
     '<h3>Pass details</h3><div class="g"><div><b>Date filed</b>' +
     esc(p.at) +
-    '</div><div><b>Requested by</b>' +
+    '</div><div><b>Prepared by</b>' +
     esc(p.by) +
     ' (' +
     esc(p.dept) +
@@ -3107,9 +3111,9 @@ async function passHtml(p) {
       )
       .join('') +
     '<div class="sg"><div><b>' +
-    esc(p.approver || '') +
+    sigApprover(p).replace('&nbsp;', '') +
     '</b><span>Approved by (Head / OIC)</span></div><div><b>' +
-    esc(p.rc || '') +
+    sigReceiver(p).replace('&nbsp;', '') +
     '</b><span>Received above articles in good order and condition - Name, signature, date</span></div></div><div class="ft">' +
     esc(stamp()) +
     '</div></body></html>'
@@ -3292,7 +3296,7 @@ async function pdfPass(p) {
   sec('Pass details');
   kv([
     ['Date filed', p.at],
-    ['Requested by', p.by + ' (' + p.dept + ')'],
+    ['Prepared by', p.by + ' (' + p.dept + ')'],
     ['Despatched to', p.to],
     ['Destination no.', p.no],
     ['Receiver', (p.rc || '') + (p.rcc ? ' | ' + p.rcc : '')],
@@ -3373,7 +3377,11 @@ async function pdfPass(p) {
   d.setFont('helvetica', 'bold');
   d.setFontSize(12);
   if (p.approver) T(p.approver, M + 37.5, y - 2, { align: 'center' });
-  if (p.rc) T(p.rc, (M + 100 + W - M) / 2, y - 2, { align: 'center' });
+  if (p.rcv) T(san(p.rcv.by), (M + 100 + W - M) / 2, y - 2, { align: 'center' });
+  d.setFont('helvetica', 'normal');
+  d.setFontSize(7);
+  if (apAt(p)) T(san(apAt(p)), M + 37.5, y - 8, { align: 'center' });
+  if (p.rcv) T(san(p.rcv.at), (M + 100 + W - M) / 2, y - 8, { align: 'center' });
   d.setFont('helvetica', 'normal');
   d.setFontSize(8);
   d.text(
@@ -4549,6 +4557,19 @@ window.render = function () {
 };
 if (typeof U !== 'undefined' && U) polish20();
 
+/* ===== dates and acknowledgment shown on the pass ===== */
+function logAt(p, action) {
+  return (p.log.slice().reverse().find((l) => l.a === action) || {}).t || '';
+}
+const apAt = (p) => logAt(p, 'Approved');
+function sigApprover(p) {
+  return p.approver ? esc(p.approver) + (apAt(p) ? '<br><small>' + esc(apAt(p)) + '</small>' : '') : '&nbsp;';
+}
+/* the receiver's name appears only after they confirm by email */
+function sigReceiver(p) {
+  return p.rcv ? esc(p.rcv.by) + '<br><small>' + esc(p.rcv.at) + '</small>' : '&nbsp;';
+}
+
 /* ===== receipt confirmation by email, and release / return photos ===== */
 // Google Apps Script web app that sends the email. If empty, the app opens a draft instead.
 const MAILER_URL =
@@ -4578,7 +4599,9 @@ async function sendConfirm(p, kind) {
       key: p.tk + kind,
       pass: {
         id: p.id, receiver: p.rc, company: p.rcc, destination: p.to, plate: [p.tr, p.pl].filter(Boolean).join(' '),
-        department: p.dept, requester: p.by, approver: p.approver, returnType: p.rt, due: p.rd,
+        department: p.dept, preparedBy: p.by,
+        approvedAt: apAt(p),
+        releasedAt: logAt(p, 'Released at gate'), approver: p.approver, returnType: p.rt, due: p.rd,
         items: p.items.map((i) => ({ d: i.d, q: i.q, u: i.u, r: i.r })),
       },
       photos: (kind === 'o' ? p.phOut : p.phIn) || [],
@@ -4662,34 +4685,14 @@ window.act = function (a) {
     dialog(
       `<h2>${a === 'release' ? 'Release' : 'Return'} photos: ${esc(id)}</h2><p class="note">Take up to 2 photos of the materials.</p>
       <input type="file" id="shot" accept="image/*" capture="environment"><div id="shots"></div>
-      ${a === 'release' ? `<label>Receiver email<input id="rl_em" type="email" value="${esc(p.rce || '')}"></label>` : ''}
+      ${p.rce ? `<p class="note">After this, the confirmation email is sent to <b>${esc(p.rce)}</b> automatically.</p>` : a === 'release' ? '<label>Receiver email (required)<input id="rl_em" type="email"></label>' : ''}
       <div class="row"><button class="btn" data-x="${a}" data-id="${esc(id)}">Save and ${a === 'release' ? 'release' : 'mark returned'}</button>
       <button class="btn o" data-vclose="1">Cancel</button></div>`,
     ),
   );
 };
 
-/* --- receiver email on the form, and the panel on each pass --- */
-const renderNow = window.render;
-window.render = function () {
-  renderNow();
-  const after = $('#f_rcc');
-  if (after && !$('#f_rce'))
-    after.closest('label').insertAdjacentHTML('afterend', '<label>Receiver email<input id="f_rce" type="email"></label>');
-};
-const submitNow = window.submit;
-window.submit = function () {
-  const email = (($('#f_rce') || {}).value || '').trim(),
-    top = D.passes[0];
-  if (email && !MAIL_OK.test(email)) return toast('Check the receiver’s email.');
-  submitNow();
-  const p = D.passes[0];
-  if (email && p && p !== top) {
-    p.rce = email;
-    seal(p);
-    commit();
-  }
-};
+/* --- the handover panel on each pass --- */
 const detailNow = window.detail;
 window.detail = function (p) {
   const html = detailNow(p);
@@ -4729,6 +4732,7 @@ document.addEventListener('click', (e) => {
   if (!shots.length && !(D.cfg && D.cfg.ph === false)) return toast('Take at least one photo.');
   const email = (($('#rl_em') || {}).value || '').trim();
   if (email && !MAIL_OK.test(email)) return toast('Check the receiver’s email.');
+  if (x === 'release' && !p.rce && !email) return toast('Enter the receiver’s email first.');
   closeModal();
   if (!allowed(x, p)) return toast('This pass has already changed. Check its status.');
   if (email) p.rce = email;
