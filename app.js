@@ -4788,3 +4788,38 @@ window.list = function (tab) {
     });
   };
 })();
+
+/* ===== v3: duotone icons and the dark hero on Home ===== */
+(function () {
+  const W = (b) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+  const D = {
+    home: '<path class="d" d="M5 10.5l7-6 7 6V20H5z"/><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+    new: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    mine: '<path class="d" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    appr: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+    all: '<rect class="d" x="3" y="4" width="18" height="16" rx="3"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 9.5V20"/>',
+    gate: '<path class="d" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    recs: '<rect class="d" x="4" y="11" width="4" height="9" rx="1"/><rect class="d" x="10" y="4" width="4" height="16" rx="1"/><rect class="d" x="16" y="8" width="4" height="12" rx="1"/><path d="M4 20V11M10 20V4M16 20V8M2 20h20"/>',
+    log: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    users: '<circle class="d" cx="9" cy="8" r="3.5"/><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.5 2.6 3.5 5.5"/>',
+    safe: '<ellipse class="d" cx="12" cy="6" rx="8" ry="3"/><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+    help: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
+    set: '<circle class="d" cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  };
+  Object.keys(D).forEach((k) => (IC[k] = W(D[k])));
+  IC.hist = IC.log;
+  const base = window.render;
+  window.render = function () {
+    base();
+    const m = document.querySelector('#main');
+    if (!m || m.querySelector('.hero')) return;
+    const tiles = m.querySelector(':scope > .tiles');
+    if (!tiles) return;
+    const hero = document.createElement('section');
+    hero.className = 'hero';
+    m.insertBefore(hero, m.firstChild);
+    [...m.children].forEach((c) => {
+      if (c !== hero && (c === tiles || (c.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING && c.tagName !== 'SECTION'))) hero.appendChild(c);
+    });
+  };
+})();
