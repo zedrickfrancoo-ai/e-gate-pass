@@ -4769,3 +4769,22 @@ window.list = function (tab) {
   const html = listNow(tab);
   return tab === 'hist' ? html.replace(/<details class="gp g3"/g, '<details class="gp g3" open') : html;
 };
+
+/* ===== menu groups ===== */
+(function () {
+  const GROUPS = { home: 'Overview', new: 'Work', mine: 'Work', appr: 'Work', gate: 'Work', hist: 'Records', all: 'Records', recs: 'Records', log: 'Records', users: 'Admin', safe: 'Admin', set: 'Account', help: 'Account' };
+  const renderBase = window.render;
+  window.render = function () {
+    renderBase();
+    const nav = document.querySelector('#tabs');
+    if (!nav || nav.querySelector('.sbl')) return;
+    let last = '';
+    [...nav.querySelectorAll('button[data-t]')].forEach((b) => {
+      const g = GROUPS[b.dataset.t];
+      if (g && g !== last) {
+        b.insertAdjacentHTML('beforebegin', '<div class="sbl">' + g + '</div>');
+        last = g;
+      }
+    });
+  };
+})();
