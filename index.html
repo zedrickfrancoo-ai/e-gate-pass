@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="E-Gate Pass" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="icon" type="image/png" href="icon-192.png" />
+
+    <title>E-Gate Pass – Tanauan Factory</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&display=swap"
+    />
+  <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="theme.css">
+</head>
+  <body>
+    <div id="ldr">
+      <img id="ldi" alt="Nestlé" /><b>E-Gate Pass</b>
+      <div class="sp"></div>
+      <div id="ldm">Loading E-Gate Pass…</div>
+      <div id="lda" hidden>
+        <button class="btn" onclick="location.reload()">Try again</button
+        ><button class="btn o" id="ldc">Continue anyway</button>
+      </div>
+    </div>
+
+    <header class="top">
+      <div class="brand">
+        <img id="hlogo" alt="Nestlé" />
+        <div class="bt"><b>E-Gate Pass</b><span>Tanauan Factory</span></div>
+        <span id="live" class="live"></span>
+      </div>
+      <div class="sbx">
+        <input id="gs" placeholder="Search by pass number, item, name or destination" />
+      </div>
+      <div id="who"></div>
+    </header>
+    <nav id="tabs"></nav>
+    <main><div id="main"></div></main>
+    <div id="toast"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+  <script src="logos.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
