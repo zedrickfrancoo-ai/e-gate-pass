@@ -339,12 +339,15 @@ function submit() {
 }
 function list(tab) {
   let a = vis();
-  if (tab === 'mine') a = D.passes.filter((p) => p.byId === U.email);
+  if (tab === 'mine') a = D.passes.filter((p) => p.byId === U.email && !isFinished(p));
+  if (tab === 'hist')
+    a = (U.role === 'Requester' ? D.passes.filter((p) => p.byId === U.email) : a).filter(isFinished);
   if (tab === 'appr') a = D.passes.filter(canApprove);
   a = a.filter(stf);
   if (S.q) a = a.filter((p) => JSON.stringify(p).toLowerCase().includes(S.q.toLowerCase()));
   const h = {
     mine: 'My passes',
+    hist: 'History',
     appr: 'Waiting for your approval',
     all: U.role === 'Approver' ? 'Department passes' : 'All passes',
   }[tab];
@@ -388,7 +391,7 @@ function detail(p) {
  <div class="kv" style="margin-top:10px"><div><b>Gross (kg)</b>${esc(p.gr) || '–'}</div><div><b>Tare (kg)</b>${esc(p.ta) || '–'}</div><div><b>Net (kg)</b>${net(p)}</div></div>
  <h3>Remarks</h3><div>${esc(p.rm) || '–'}</div>
  <h3>Approval trail</h3><ul class="log">${p.log.map((l) => `<li>${esc(l.t)} · ${esc(l.w)} · ${esc(l.a)}${l.n ? ' – ' + esc(l.n) : ''}</li>`).join('')}</ul>
- <div class="sig"><div><b class="sn">${sigApprover(p)}</b><span class="sl">Approved by (Head / OIC)</span></div><div><b class="sn">${sigReceiver(p)}</b><span class="sl">Received above articles in good order and condition – Name, signature, date</span></div></div>
+ <div class="sig"><div><b class="sn">${sigApprover(p)}</b><span class="sl">Approved by (Head / OIC)</span>${sigDate(p, 'a')}</div><div><b class="sn">${sigReceiver(p)}</b><span class="sl">Received above articles in good order and condition – Name, signature, date</span>${sigDate(p, 'r')}</div></div>
  ${U.role === 'Admin' ? `<p class="note np" style="margin-top:12px">Record check: ${okSum(p) ? '<b style="color:var(--ok)">intact</b>' : '<b style="color:var(--bad)">does not match its checksum</b>'}</p>` : ''}</div>
  ${act ? `<div class="card np">${act}</div>` : ''}${reassignCard(p)}`;
 }
@@ -1250,6 +1253,7 @@ function render() {
     home,
     new: form,
     mine: () => list('mine'),
+    hist: () => list('hist'),
     appr: () => list('appr'),
     all: () => list('all'),
     gate,
@@ -1338,7 +1342,7 @@ function home() {
      return `<div class="bar" data-f="${x}"><span>${x}</span><i style="width:${v.length ? (k / v.length) * 100 : 0}%"></i><b>${k}</b></div>`;
    })
    .join('')}</div></div>
- <div class="card"><h2>Latest passes</h2>${tbl(v.slice(0, 6))}</div>`;
+ <div class="card"><div class="hd"><h2>Latest passes</h2><button class="see" data-t="${{ Requester: 'mine', Approver: 'all', Security: 'all', Admin: 'recs' }[U.role]}">View all</button></div>${tbl(v.slice(0, 5))}</div>`;
 }
 
 const ascii = (t) =>
@@ -1713,7 +1717,7 @@ const prow = (p, g) =>
 window.tbl = function (a) {
   if (S.tab === 'recs' || S.view) return tblFull(a);
   if (!a.length) return '<div class="empty">No passes to show.</div>';
-  if (!['mine', 'appr', 'all'].includes(S.tab))
+  if (!['mine', 'appr', 'all', 'hist'].includes(S.tab))
     return (
       '<div class="pl">' +
       a.map((p) => prow(p, needs(p) ? 'g1' : isDone(p) ? 'g3' : 'g2')).join('') +
@@ -1933,9 +1937,13 @@ window.detail = function (p) {
       .join('') +
     '</ul><div class="sig"><div><b class="sn">' +
     sigApprover(p) +
-    '</b><span class="sl">Approved by (Head / OIC)</span></div><div><b class="sn">' +
+    '</b><span class="sl">Approved by (Head / OIC)</span>' +
+    sigDate(p, 'a') +
+    '</div><div><b class="sn">' +
     sigReceiver(p) +
-    '</b><span class="sl">Received above articles in good order and condition – Name, signature, date</span></div></div></details></div>' +
+    '</b><span class="sl">Received above articles in good order and condition – Name, signature, date</span>' +
+    sigDate(p, 'r') +
+    '</div></div></details></div>' +
     (act ? '<div class="card np">' + act + '</div>' : '') +
     reassignCard(p)
   );
@@ -3096,8 +3104,8 @@ async function passHtml(p) {
     '<h3>Remarks</h3><div>' +
     (esc(p.rm) || '-') +
     '</div>' +
-    '<h3>Approval trail</h3>' +
-    p.log
+    '' +
+    []
       .map(
         (l) =>
           '<div>' +
@@ -3112,9 +3120,13 @@ async function passHtml(p) {
       .join('') +
     '<div class="sg"><div><b>' +
     sigApprover(p).replace('&nbsp;', '') +
-    '</b><span>Approved by (Head / OIC)</span></div><div><b>' +
+    '</b><span>Approved by (Head / OIC)</span>' +
+    sigDate(p, 'a') +
+    '</div><div><b>' +
     sigReceiver(p).replace('&nbsp;', '') +
-    '</b><span>Received above articles in good order and condition - Name, signature, date</span></div></div><div class="ft">' +
+    '</b><span>Received above articles in good order and condition - Name, signature, date</span>' +
+    sigDate(p, 'r') +
+    '</div></div><div class="ft">' +
     esc(stamp()) +
     '</div></body></html>'
   );
@@ -3357,8 +3369,7 @@ async function pdfPass(p) {
     ['Remarks', p.rm],
   ]);
   y += 2;
-  sec('Approval trail');
-  p.log.forEach((l) => {
+  [].forEach((l) => {
     const t = d.splitTextToSize(
       san(l.t + ' | ' + l.w + ' | ' + l.a + (l.n ? ' - ' + l.n : '')),
       CW,
@@ -3380,8 +3391,10 @@ async function pdfPass(p) {
   if (p.rcv) T(san(p.rcv.by), (M + 100 + W - M) / 2, y - 2, { align: 'center' });
   d.setFont('helvetica', 'normal');
   d.setFontSize(7);
-  if (apAt(p)) T(san(apAt(p)), M + 37.5, y - 8, { align: 'center' });
-  if (p.rcv) T(san(p.rcv.at), (M + 100 + W - M) / 2, y - 8, { align: 'center' });
+  d.setTextColor(110);
+  T('Date: ' + (apAt(p) ? san(apAt(p)) : '________'), M + 37.5, y + 8, { align: 'center' });
+  T('Date: ' + (p.rcv ? san(p.rcv.at) : '________'), (M + 100 + W - M) / 2, y + 12, { align: 'center' });
+  d.setTextColor(0);
   d.setFont('helvetica', 'normal');
   d.setFontSize(8);
   d.text(
@@ -4562,13 +4575,16 @@ function logAt(p, action) {
   return (p.log.slice().reverse().find((l) => l.a === action) || {}).t || '';
 }
 const apAt = (p) => logAt(p, 'Approved');
-function sigApprover(p) {
-  return p.approver ? esc(p.approver) + (apAt(p) ? '<br><small>' + esc(apAt(p)) + '</small>' : '') : '&nbsp;';
-}
+const sigApprover = (p) => (p.approver ? esc(p.approver) : '&nbsp;');
 /* the receiver's name appears only after they confirm by email */
-function sigReceiver(p) {
-  return p.rcv ? esc(p.rcv.by) + '<br><small>' + esc(p.rcv.at) + '</small>' : '&nbsp;';
+const sigReceiver = (p) => (p.rcv ? esc(p.rcv.by) : '&nbsp;');
+/* dates sit on their own light line, under the signature label */
+function sigDate(p, who) {
+  const d = who === 'a' ? apAt(p) : p.rcv && p.rcv.at;
+  return `<span style="display:block;margin-top:3px;font-size:11px;font-weight:400;color:#7a7168">Date: ${d ? esc(d) : '________'}</span>`;
 }
+const isFinished = (p) =>
+  ['Closed', 'Rejected', 'Voided'].includes(p.status) || (p.status === 'Released' && p.rt !== 'For return');
 
 /* ===== receipt confirmation by email, and release / return photos ===== */
 // Google Apps Script web app that sends the email. If empty, the app opens a draft instead.
@@ -4695,7 +4711,8 @@ window.act = function (a) {
 /* --- the handover panel on each pass --- */
 const detailNow = window.detail;
 window.detail = function (p) {
-  const html = detailNow(p);
+  let html = detailNow(p);
+  if (p && !(U && U.email === p.byId)) html = html.replace(/<h3>Approval trail<\/h3><ul class="log">[\s\S]*?<\/ul>/, '');
   if (p && p.tk) setTimeout(syncConfirms, 500);
   if (!p || (p.status !== 'Released' && p.status !== 'Closed')) return html;
   const kind = p.status === 'Closed' && p.rt === 'For return' ? 'r' : 'o';
@@ -4741,3 +4758,14 @@ document.addEventListener('click', (e) => {
   actNow(x);
   if (p.rce) sendConfirm(p, x === 'release' ? 'o' : 'r');
 });
+
+/* ===== History tab, one per role ===== */
+['Requester', 'Approver'].forEach((r) => TABS[r].push(['hist', 'History']));
+TABS.Security.splice(TABS.Security.findIndex((x) => x[0] === 'all') + 1, 0, ['hist', 'History']);
+IC.hist = IC.log;
+/* History opens its list instead of hiding it in a collapsed group */
+const listNow = window.list;
+window.list = function (tab) {
+  const html = listNow(tab);
+  return tab === 'hist' ? html.replace(/<details class="gp g3"/g, '<details class="gp g3" open') : html;
+};

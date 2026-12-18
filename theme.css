@@ -1,0 +1,82 @@
+/* Interface refresh: calmer cards, clear status colours, tidy rows, lighter receipt signatures.
+   Loaded after styles.css, so it only overrides. Delete this file to go back to the old look. */
+:root {
+  --r: 14px;
+  --shadow: 0 1px 2px rgba(47, 38, 29, 0.05), 0 4px 14px rgba(47, 38, 29, 0.04);
+  --st-pending: #9a6700;
+  --st-approved: #0b5cad;
+  --st-released: #0a6b3b;
+  --st-closed: #5b5650;
+  --st-rejected: #b42318;
+}
+body { background: #f7f5f2; }
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  padding: 22px 24px;
+}
+.card > h2, .hd h2 { font-size: 17px; font-weight: 650; letter-spacing: 0; margin: 0 0 14px; }
+.hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.hd .see, .see {
+  background: none; border: 0; color: var(--acc); font-weight: 600; font-size: 13px; cursor: pointer; padding: 4px 0;
+}
+.hd .see:hover, .see:hover { text-decoration: underline; }
+
+/* status chips: colour tells the stage at a glance */
+.chip {
+  border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; border: 1px solid transparent;
+  background: #efece8; color: var(--st-closed);
+}
+.chip.Pending { background: #fff4d6; color: var(--st-pending); }
+.chip.Approved { background: #e3f0fd; color: var(--st-approved); }
+.chip.Released { background: #e1f5e9; color: var(--st-released); }
+.chip.Closed, .chip.Voided { background: #eeeceb; color: var(--st-closed); }
+.chip.Rejected { background: #fde8e6; color: var(--st-rejected); }
+
+/* pass rows: one clear title line, quiet details underneath */
+.pr {
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
+  padding: 14px 4px; box-shadow: none;
+}
+.pr:last-child { border-bottom: 0; }
+.pr:hover { background: #faf8f6; }
+.pr .itm { font-size: 13px; color: var(--mut); margin-top: 4px; font-weight: 400; }
+.pr .itm b { font-weight: 500; color: var(--mut); }
+.pr > b:first-child, .pr .n1 { font-weight: 650; font-size: 15px; }
+.pr small { color: var(--mut); }
+
+/* notification pill with a bell */
+.pill {
+  display: inline-flex; align-items: center; gap: 8px; background: var(--st-rejected); color: #fff; border: 0;
+  border-radius: 999px; padding: 7px 14px 7px 12px; font-weight: 600; font-size: 13px; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(180, 35, 24, 0.3);
+}
+.pill::before {
+  content: ''; width: 16px; height: 16px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.9 1.9 0 0 0 3.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.9 1.9 0 0 0 3.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* navigation */
+.side button, .tab { border-radius: 10px; font-weight: 500; }
+.side button.on, .tab.on { background: var(--acc); color: #fff; box-shadow: 0 2px 8px rgba(99, 81, 61, 0.25); }
+.side svg, .tab svg { stroke-width: 1.8; }
+
+/* summary bars */
+.bar { gap: 10px; }
+.bar i { height: 8px; border-radius: 99px; }
+.bar b { font-weight: 650; }
+
+/* receipt signatures: label under the name, date on its own light line */
+.sig, .sg { gap: 28px; margin-top: 28px; }
+.sig .sn, .sg b { font-weight: 600; font-size: 14px; letter-spacing: 0; min-height: 22px; display: block; }
+.sig .sl, .sg span { font-size: 11px; font-weight: 400; color: #7a7168; text-transform: none; }
+.sig > div, .sg > div { border-top: 1px solid #b9b2aa; padding-top: 6px; }
+@media (max-width: 700px) { .card { padding: 16px; border-radius: 12px; } }
+
+/* tighter pass rows */
+.pl .itm, .pr .itm { margin: 2px 0 0 !important; line-height: 1.45; }
+.pl > div, .pr { padding-top: 12px; padding-bottom: 12px; }
+.hd .see, .see { text-decoration: none; }
+.pill::before { color: #fff; opacity: 1; }
